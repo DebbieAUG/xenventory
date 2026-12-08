@@ -1,4 +1,4 @@
-const API_URL = "https://script.google.com/macros/s/AKfycbyU7qs3_xCywpdlaOzV7qyu2iS9db6aBQcWX1ytU73aoscFq2h_-2p99VzW6gsyU82A/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbzC4js4Z-EawSy2NuM_v5zCWOv65gRAenGVggHS9gokexc-fdLWgO3rsTStrqIK-fjK/exec";
 
 async function apiRequest(payload, options = {}) {
     const isLogin = payload.action === "login";
