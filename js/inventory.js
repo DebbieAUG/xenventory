@@ -51,7 +51,7 @@ function renderInventoryTable(inventory) {
     let html = `<table class="min-w-full border-collapse">
         <thead><tr class="bg-slate-200">
             <th class="text-left p-3">ID</th><th class="text-left">Item</th>
-            <th class="text-left">Category</th><th class="text-left">Available Qty</th>
+            <th class="text-left">Procured</th><th class="text-left">Available Qty</th>
             <th class="text-left">Customer</th><th class="text-left">Purchase Date</th>
             <th class="text-left">Cost / Unit</th><th class="text-left">Original Total Cost</th>
             ${isAdmin ? '<th class="text-center">Action</th>' : ''}
@@ -60,7 +60,7 @@ function renderInventoryTable(inventory) {
         html += `<tr class="border-b hover:bg-slate-50">
             <td class="p-3">${escapeHTML(item["Item ID"])}</td>
             <td>${escapeHTML(item["Item Name"])}</td>
-            <td>${escapeHTML(item["Category"])}</td>
+            <td>${escapeHTML(item["Procured"])}</td>
             <td>${escapeHTML(item["Available Qty"])}</td>
             <td>${escapeHTML(item["Customer"])}</td>
             <td>${escapeHTML(formatDate(item["Purchase Date"]))}</td>
@@ -82,7 +82,7 @@ async function editInventory(itemId) {
         if (!item) throw new Error("Inventory item not found.");
         editingItemId = itemId;
         document.getElementById("itemName").value = item["Item Name"] || "";
-        document.getElementById("category").value = item["Category"] || "";
+        document.getElementById("procured").value = item["Procured"] || "";
         document.getElementById("qty").value = item["Available Qty"] ?? "";
         document.getElementById("customer").value = item["Customer"] || "";
         document.getElementById("purchaseDate").value = toDateInputValue(item["Purchase Date"]);
@@ -108,15 +108,15 @@ async function saveInventory() {
     const button = document.getElementById("saveInventory");
     const item = {
         item: document.getElementById("itemName").value.trim(),
-        category: document.getElementById("category").value.trim(),
+        procured: document.getElementById("procured").value.trim(),
         qty: document.getElementById("qty").value,
         customer: document.getElementById("customer").value,
         purchaseDate: document.getElementById("purchaseDate").value,
         remarks: document.getElementById("remarks").value,
         cost: document.getElementById("cost").value
     };
-    if (!item.item || !item.category || !item.purchaseDate) {
-        alert("Item name, category and purchase date are required.");
+    if (!item.item || !item.procured || !item.purchaseDate) {
+        alert("Item name, procured qty and purchase date are required.");
         return;
     }
     if (!Number.isInteger(Number(item.qty)) || Number(item.qty) < 0) {
@@ -155,7 +155,7 @@ async function saveInventory() {
     }
 }
 function clearInventoryForm() {
-    ["itemName", "category", "qty", "customer", "purchaseDate", "remarks", "cost"].forEach(id => {
+    ["itemName", "procured", "qty", "customer", "purchaseDate", "remarks", "cost"].forEach(id => {
         const field = document.getElementById(id);
         if (field) field.value = "";
     });
