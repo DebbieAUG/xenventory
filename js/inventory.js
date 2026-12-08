@@ -94,22 +94,11 @@ async function editInventory(itemId) {
 }
 function toDateInputValue(value) {
     if (!value) return "";
-
-    const text = String(value).trim();
-
-    if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
-        return text;
-    }
-
+    const text = String(value);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
     const date = new Date(value);
-
     if (Number.isNaN(date.getTime())) return "";
-
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-
-    return `${year}-${month}-${day}`;
+    return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
 }
 
 const saveInventoryButton = document.getElementById("saveInventory");
@@ -126,8 +115,17 @@ async function saveInventory() {
         remarks: document.getElementById("remarks").value,
         cost: document.getElementById("cost").value
     };
-    if (!item.item || !item.procured || !item.purchaseDate) {
-        alert("Item name, procured qty and purchase date are required.");
+    const wasEditing = Boolean(editingItemId);
+    const editedId = editingItemId;
+
+    if (!item.item || !item.procured) {
+        alert("Item name and procured qty are required.");
+        return;
+    }
+    // During an edit, a blank/unparseable date means "leave the existing
+    // purchase date unchanged". New inventory still requires a purchase date.
+    if (!wasEditing && !item.purchaseDate) {
+        alert("Purchase date is required when adding a new item.");
         return;
     }
     if (!Number.isInteger(Number(item.qty)) || Number(item.qty) < 0) {
@@ -139,8 +137,6 @@ async function saveInventory() {
         return;
     }
 
-    const wasEditing = Boolean(editingItemId);
-    const editedId = editingItemId;
     button.disabled = true;
     button.innerText = wasEditing ? "Updating..." : "Saving...";
     try {
@@ -162,7 +158,7 @@ async function saveInventory() {
         alert(error.message);
     } finally {
         button.disabled = false;
-        button.innerText = "Save Item";
+        button.innerText = editingItemId ? "Update Item" : "Save Item";
     }
 }
 function clearInventoryForm() {
