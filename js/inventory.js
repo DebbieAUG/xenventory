@@ -53,8 +53,7 @@ function renderInventoryTable(inventory) {
             <th class="text-left p-3">ID</th><th class="text-left">Item</th>
             <th class="text-left">Procured</th><th class="text-left">Available Qty</th>
             <th class="text-left">Customer</th><th class="text-left">Purchase Date</th>
-            <th class="text-left">Cost / Unit</th><th class="text-left">Original Total Cost</th>
-            ${isAdmin ? '<th class="text-center">Action</th>' : ''}
+            ${isAdmin ? '<th class="text-left">Cost Per Unit</th><th class="text-left">Original Total Cost</th><th class="text-center">Action</th>' : ''}
         </tr></thead><tbody>`;
     inventory.forEach(item => {
         html += `<tr class="border-b hover:bg-slate-50">
@@ -64,9 +63,7 @@ function renderInventoryTable(inventory) {
             <td>${escapeHTML(item["Available Qty"])}</td>
             <td>${escapeHTML(item["Customer"])}</td>
             <td>${escapeHTML(formatDate(item["Purchase Date"]))}</td>
-            <td>${escapeHTML(formatCurrency(item["Cost Per Unit"]))}</td>
-            <td>${escapeHTML(formatCurrency(item["Total Cost"]))}</td>
-            ${isAdmin ? `<td class="text-center"><button data-edit-id="${escapeHTML(item["Item ID"])}" class="edit-inventory bg-amber-500 hover:bg-amber-600 text-white px-3 py-1 rounded">Edit</button></td>` : ''}
+            ${isAdmin ? `<td>${escapeHTML(formatCurrency(item["Cost Per Unit"]))}</td><td>${escapeHTML(formatCurrency(item["Total Cost"]))}</td><td class="text-center"><button data-edit-id="${escapeHTML(item["Item ID"])}" class="edit-inventory bg-amber-500 hover:bg-amber-600 text-white px-3 py-1 rounded">Edit</button></td>` : ''}
         </tr>`;
     });
     html += "</tbody></table>";
