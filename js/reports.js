@@ -1,24 +1,18 @@
 const btnInventory = document.getElementById("downloadInventory");
-if (btnInventory) {
-    btnInventory.onclick = downloadInventory;
-}
 const btnRequests = document.getElementById("downloadRequests");
-if (btnRequests) {
-    btnRequests.onclick = downloadRequests;
-}
 const btnReturns = document.getElementById("downloadReturns");
-if (btnReturns) {
-    btnReturns.onclick = downloadReturns;
+if (btnInventory) btnInventory.onclick = () => downloadReport("Inventory");
+if (btnRequests) btnRequests.onclick = () => downloadReport("Requests");
+if (btnReturns) btnReturns.onclick = () => downloadReport("Returns");
+
+async function downloadReport(sheetName) {
+    try {
+        const result = await exportSheet(sheetName);
+        downloadCSV(result.data, `${sheetName}.csv`);
+    } catch (error) {
+        alert(error.message);
+    }
 }
-async function downloadInventory() {
-    const data = await exportSheet("Inventory");
-    downloadCSV(data.data, "Inventory.csv");
-}
-async function downloadRequests() {
-    const data = await exportSheet("Requests");
-    downloadCSV(data.data, "Requests.csv");
-}
-async function downloadReturns() {
-    const data = await exportSheet("Returns");
-    downloadCSV(data.data, "Returns.csv");
-}
+async function downloadInventory() { return downloadReport("Inventory"); }
+async function downloadRequests() { return downloadReport("Requests"); }
+async function downloadReturns() { return downloadReport("Returns"); }

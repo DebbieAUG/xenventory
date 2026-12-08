@@ -1,186 +1,83 @@
-const API_URL = "https://script.google.com/macros/s/AKfycbx17rdzSXVvZ4dKlVBdv27-gfuU9tYmyocrpIBqiI3I_apN3pNhIvpZXP54h28bprhP/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbyMO2kK1GPN5Xx8tgAwoeyEDq0wxG3gw4xIrdrfv5OWgqoxsow3Xg9krj-15KYWIMMw/exec";
+
+async function apiRequest(payload, options = {}) {
+    const isLogin = payload.action === "login";
+    const token = localStorage.getItem("xenventoryToken");
+    if (!isLogin && payload.action !== "logout" && !token) {
+        throw new Error("Your session has expired. Please log in again.");
+    }
+
+    const body = { ...payload };
+    if (!isLogin && token) body.token = token;
+
+    let response;
+    let rawText;
+    try {
+        response = await fetch(API_URL, {
+            method: "POST",
+            body: JSON.stringify(body)
+        });
+        rawText = await response.text();
+    } catch (error) {
+        throw new Error("Unable to reach Xenventory. Check your internet connection and Apps Script deployment.");
+    }
+
+    let result;
+    try {
+        result = JSON.parse(rawText);
+    } catch (error) {
+        throw new Error("The server returned an unreadable response. Confirm the Apps Script web app deployment and access settings.");
+    }
+
+    if (!response.ok || result.success === false) {
+        if (result.code === "AUTH_REQUIRED") {
+            localStorage.removeItem("username");
+            localStorage.removeItem("role");
+            localStorage.removeItem("xenventoryToken");
+            if (!window.location.pathname.endsWith("index.html")) window.location.href = "index.html";
+        }
+        if (options.allowFailure) return result;
+        throw new Error(result.message || "The request could not be completed.");
+    }
+    return result;
+}
+
 async function login(username, password) {
-    const response = await fetch(API_URL, {
-        method: "POST",
-        body: JSON.stringify({
-            action: "login",
-            username,
-            password
-        })
-    });
-    return await response.json();
+    return apiRequest({ action: "login", username, password }, { allowFailure: true });
 }
+async function logout() {
+    try { await apiRequest({ action: "logout" }); } catch (error) { /* local logout still proceeds */ }
+}
+async function getInventory() { return apiRequest({ action: "getInventory" }); }
+async function addInventory(item) { return apiRequest({ action: "addInventory", ...item }); }
+async function updateInventory(item) { return apiRequest({ action: "updateInventory", ...item }); }
+async function createRequest(request) { return apiRequest({ action: "createRequest", ...request }); }
+async function getPendingRequests() { return apiRequest({ action: "getPendingRequests" }); }
+async function approveRequest(requestId) { return apiRequest({ action: "approveRequest", requestId }); }
+async function rejectRequest(requestId) { return apiRequest({ action: "rejectRequest", requestId }); }
+async function submitReturn(returnData) { return apiRequest({ action: "submitReturn", ...returnData }); }
+async function getReturns() { return apiRequest({ action: "getReturns" }); }
+async function getDashboard() { return apiRequest({ action: "getDashboard" }); }
+async function exportSheet(sheet) { return apiRequest({ action: "exportSheet", sheet }); }
+async function getUserRequests() { return apiRequest({ action: "getUserRequests" }); }
+async function getApprovedRequests() { return apiRequest({ action: "getApprovedRequests" }); }
 
-async function getInventory(){
-    const response=await fetch(API_URL,{
-        method:"POST",
-        body:JSON.stringify({
-            action:"getInventory"
-        })
-    });
-    return await response.json();
-}
-async function addInventory(item){
-    const response=await fetch(API_URL,{
-        method:"POST",
-        body:JSON.stringify({
-            action:"addInventory",
-            ...item
-        })
-    });
-    return await response.json();
-}
-
-async function createRequest(request){
-    const response=await fetch(API_URL,{
-        method:"POST",
-        body:JSON.stringify({
-            action:"createRequest",
-            ...request
-        })
-    });
-    return await response.json();
-}
-async function getPendingRequests(){
-    const response=await fetch(API_URL,{
-        method:"POST",
-        body:JSON.stringify({
-            action:"getPendingRequests"
-        })
-    });
-    return await response.json();
-}
-async function approveRequest(requestId){
-    const response=await fetch(API_URL,{
-        method:"POST",
-        body:JSON.stringify({
-            action:"approveRequest",
-            requestId,
-            admin:localStorage.getItem("username")
-        })
-    });
-    return await response.json();
-}
-async function rejectRequest(requestId){
-    const response=await fetch(API_URL,{
-        method:"POST",
-        body:JSON.stringify({
-            action:"rejectRequest",
-            requestId,
-            admin:localStorage.getItem("username")
-        })
-    });
-    return await response.json();
-}
-
-async function submitReturn(returnData){
-    const response = await fetch(API_URL,{
-        method:"POST",
-        body:JSON.stringify({
-            action:"submitReturn",
-            ...returnData
-        })
-    });
-    return await response.json();
-}
-async function getReturns(){
-    const response = await fetch(API_URL,{
-        method:"POST",
-        body:JSON.stringify({
-            action:"getReturns"
-        })
-    });
-    return await response.json();
-}
-
-async function getDashboard(){
-    const response = await fetch(API_URL,{
-        method:"POST",
-        body:JSON.stringify({
-            action:"getDashboard"
-        })
-    });
-    return await response.json();
-}
-
-async function exportSheet(sheet){
-    const response = await fetch(API_URL,{
-        method:"POST",
-        body:JSON.stringify({
-            action:"exportSheet",
-            sheet
-        })
-    });
-    return await response.json();
-}
-function downloadCSV(data, filename){
-    let csv = "";
-    data.forEach(row=>{
-        csv += row.join(",") + "\n";
-    });
-    const blob = new Blob([csv],{
-        type:"text/csv"
-    });
+function downloadCSV(rows, filename) {
+    if (!Array.isArray(rows)) throw new Error("No report data was returned.");
+    const csvCell = value => {
+        let text = value === null || value === undefined ? "" : String(value);
+        // Prevent spreadsheet formula execution for untrusted cell values.
+        if (/^[\\s]*[=+@\\-]/.test(text)) text = "'" + text;
+        return '"' + text.replace(/"/g, '""') + '"';
+    };
+    const csv = rows.map(row => row.map(csvCell).join(",")).join("\\r\\n");
+    const blob = new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.click();
-}
-
-async function downloadInventory() {
-    const inventory = await exportSheet("Inventory");
-    downloadCSV(
-        inventory.data,
-        "Inventory.csv"
-    );
-}
-
-async function downloadRequests() {
-    const requests = await exportSheet("Requests");
-    downloadCSV(
-        requests.data,
-        "Requests.csv"
-    );
-}
-
-async function downloadReturns() {
-    const returns = await exportSheet("Returns");
-    downloadCSV(
-        returns.data,
-        "Returns.csv"
-    );
-}
-
-async function getUserRequests(){
-    const response = await fetch(API_URL,{
-        method:"POST",
-        body:JSON.stringify({
-            action:"getUserRequests",
-            user:localStorage.getItem("username")
-        })
-    });
-    return await response.json();
-}
-
-async function getApprovedRequests(){
-    const response = await fetch(API_URL,{
-        method:"POST",
-        body:JSON.stringify({
-            action:"getApprovedRequests",
-            user:localStorage.getItem("username")
-        })
-    });
-    return await response.json();
-}
-
-async function updateInventory(item){
-    const response = await fetch(API_URL,{
-        method:"POST",
-        body:JSON.stringify({
-            action:"updateInventory",
-            ...item
-        })
-    });
-    return await response.json();
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
 }
